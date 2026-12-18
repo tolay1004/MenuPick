@@ -72,10 +72,10 @@
     root.setProperty('--font-family', `'${theme.font.family}', 'Noto Sans KR', system-ui, sans-serif`);
     root.setProperty('--base-size', `${theme.font.baseSize}px`);
     root.setProperty('--radius', `${theme.radius}px`);
-    const shadow = theme.shadow === 'none' ? 'none' : theme.shadow === 'soft' ? '0 10px 28px rgba(255,130,178,.16)' : `5px 5px 0 ${c.text}`;
+    const shadow = theme.shadow === 'none' ? 'none' : theme.shadow === 'soft' ? '0 8px 22px rgba(0,0,0,.06)' : `5px 5px 0 ${c.text}`;
     root.setProperty('--shadow', shadow);
-    root.setProperty('--shadow-sm', theme.shadow === 'none' ? 'none' : theme.shadow === 'soft' ? '0 4px 12px rgba(255,130,178,.14)' : `3px 3px 0 ${c.text}`);
-    root.setProperty('--border', theme.shadow === 'soft' ? `2px dashed ${c.accent}` : `3px solid ${c.text}`);
+    root.setProperty('--shadow-sm', theme.shadow === 'none' ? 'none' : theme.shadow === 'soft' ? '0 2px 8px rgba(0,0,0,.05)' : `3px 3px 0 ${c.text}`);
+    root.setProperty('--border', theme.shadow === 'soft' ? `1px solid ${c.accent}` : `2px solid ${c.text}`);
 
     const fam = FONT_URLS[theme.font.family] || 'Noto Sans KR';
     let link = document.getElementById('gfont');
@@ -359,7 +359,7 @@
         <h3>${esc(f.name)}</h3>
         <p>${esc(f.desc)}</p>
         <div>${f.tastes.map((t) => `<span class="tag tag-pink">${esc(t)}</span>`).join('')}</div>
-        <div class="stats"><b>${won(f.price)}</b><span>${f.kcal} kcal</span><span class="stars" title="포만감">${stars(f.satiety)}</span></div>
+        <div class="stats"><b>${won(f.price)}</b><span>${f.kcal} kcal</span></div><div class="stars" title="포만감">${stars(f.satiety)}</div>
         <div>
           <div class="bar-label"><span>가성비</span><span>${v}점</span></div>
           <div class="bar"><span style="width:${v}%"></span></div>

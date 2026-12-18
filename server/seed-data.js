@@ -7,13 +7,13 @@
 // 레시피 페이지 느낌의 파스텔 핑크 테마 (관리자 [디자인] 메뉴에서 변경 가능)
 const THEME = {
   colors: {
-    primary: '#FF82B2',    // 메인 핑크 (버튼, 강조)
-    secondary: '#FFD7F2',  // 연한 핑크 (선택 배경, 바 배경)
-    accent: '#FFB3BD',     // 코랄 핑크 (점선 테두리)
-    pink: '#FFE3EC',       // 아주 연한 핑크 (태그, 보조 면)
-    background: '#FFFFFF', // 흰 배경
+    primary: '#FFD82B',    // 노랑 (버튼 배경)
+    secondary: '#77FFE2',  // 민트 (선택·강조)
+    accent: '#E3E3DC',     // 연한 회색 (테두리)
+    pink: '#F4F4EF',       // 아주 연한 회색 (보조 면)
+    background: '#FFFFFF',
     card: '#FFFFFF',
-    text: '#5B3F4E',       // 본문 글자
+    text: '#1B1B1B',       // 검정 (본문 글자)
   },
   font: { family: 'Noto Sans KR', baseSize: 16 },
   radius: 14,
