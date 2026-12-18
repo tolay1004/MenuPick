@@ -7,3 +7,5 @@ data-test/
 .env.local
 
 tests/shots/
+
+.vercel

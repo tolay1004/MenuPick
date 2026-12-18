@@ -54,7 +54,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--c-primary);
   letter-spacing: -.01em;
 }
-.sec-head h2::before, .sec-head h2::after { content: '♡'; color: var(--c-accent); margin: 0 10px; font-weight: 400; }
 .sec-head p { margin: 8px auto 0; max-width: 620px; color: var(--c-muted); }
 
 /* ---------- 카드형 상자 (점선 프레임) ---------- */
@@ -94,7 +93,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .chip:hover { background: var(--c-pink); transform: translateY(-1px); }
 .chip[aria-pressed="true"] { background: var(--c-primary); border: 2px solid var(--c-primary); color: #fff; font-weight: 700; }
-.chip[aria-pressed="true"]::before { content: '♡ '; }
 
 .card {
   background: var(--c-card); border: var(--border); border-radius: var(--radius);
@@ -362,3 +360,17 @@ dialog.modal::backdrop { background: rgba(91, 63, 78, .35); }
 html, body { max-width: 100%; overflow-x: hidden; }
 .hero-grid > *, .picker-grid > *, .card-maker > *, .board-layout > *, .podium > *, .food-grid > *, .combo-grid > *, .toolbar > * { min-width: 0; }
 .picker-group, .chip-group { max-width: 100%; }
+
+/* ---------- 메뉴 썸네일 타일 (레시피 페이지의 썸네일 그리드 방식) ---------- */
+.food-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.food-tile { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.food-tile .tile-emoji { background: var(--c-pink); height: 112px; display: grid; place-items: center; border-bottom: 2px dashed var(--c-accent); }
+.food-tile .tile-emoji .emoji { font-size: 58px; line-height: 1; }
+.food-tile .food-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.food-tile h3 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.food-tile p { margin: 0; font-size: .85rem; color: var(--c-muted); }
+.food-tile .tag { align-self: flex-start; background: #fff; border: 1px dashed var(--c-accent); font-size: .75rem; }
+.food-tile .card-actions { margin-top: auto; }
+.food-tile .stats { font-size: .85rem; }
+.food-tile .stats { flex-wrap: wrap; gap: 4px 8px; font-size: .85rem; }
+.food-tile .stats b { white-space: nowrap; }

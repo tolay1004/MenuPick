@@ -128,7 +128,6 @@
             </div>
             <div class="hero-art" aria-hidden="true">
               <div class="crt">${screen}</div>
-              <span class="spark s1">♡</span><span class="spark s2">✦</span><span class="spark s3">♡</span><span class="spark s4">✦</span>
             </div>
           </div>
         </section>`;
@@ -353,10 +352,10 @@
   function foodCardHtml(f) {
     const v = valueScore(f);
     return `
-      <article class="card food-card win">
-        <div class="win-bar"><span>${esc(f.name)}</span><span class="cat">● ${esc(f.category)}</span></div>
+      <article class="card food-tile">
+        <div class="tile-emoji"><span class="emoji">${esc(f.emoji)}</span></div>
         <div class="food-body">
-        <div class="emoji-row"><span class="emoji">${esc(f.emoji)}</span><span class="tag">${esc(f.category)}</span></div>
+        <span class="tag">${esc(f.category)}</span>
         <h3>${esc(f.name)}</h3>
         <p>${esc(f.desc)}</p>
         <div>${f.tastes.map((t) => `<span class="tag tag-pink">${esc(t)}</span>`).join('')}</div>
@@ -490,9 +489,6 @@
     // 이모지 & 메뉴명
     ctx.textAlign = 'center'; ctx.fillStyle = c.text;
     ctx.font = '230px sans-serif'; ctx.fillText(food.emoji, W / 2, y + 400);
-    // 반짝이 스티커
-    ctx.font = `64px sans-serif`; ctx.fillStyle = c.secondary;
-    ctx.fillText('✦', W / 2 - 250, y + 300); ctx.fillText('★', W / 2 + 240, y + 360); ctx.fillStyle = c.pink; ctx.fillText('♡', W / 2 + 200, y + 240);
     ctx.fillStyle = c.text;
     ctx.font = `bold 84px "${fam}", sans-serif`; ctx.fillText(food.name, W / 2, y + 500);
     ctx.font = `34px "${fam}", sans-serif`; ctx.fillStyle = c.pink;
