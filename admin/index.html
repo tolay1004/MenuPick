@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>menupickai 관리자</title>
+  <link rel="icon" href="/assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="/admin/css/admin.css" />
+</head>
+<body>
+  <!-- 로그인 화면 -->
+  <div id="login-view" class="login-wrap" hidden>
+    <form class="login-card" data-form="login" autocomplete="on">
+      <img src="/assets/logo.png" alt="menupickai 로고" width="72" height="72" />
+      <h1>menupickai 관리자</h1>
+      <p class="muted">홈페이지 내용을 수정하려면 관리자 계정으로 로그인하세요.</p>
+      <label for="li-user">아이디</label>
+      <input id="li-user" name="username" class="input" required autocomplete="username" />
+      <label for="li-pass">비밀번호</label>
+      <input id="li-pass" name="password" type="password" class="input" required autocomplete="current-password" />
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit">로그인</button>
+      <p class="muted small">계정을 잊으셨다면 최고관리자에게 문의하세요.</p>
+    </form>
+  </div>
+
+  <!-- 관리자 본 화면 -->
+  <div id="app-view" class="admin-layout" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="관리자 메뉴">
+      <div class="sb-brand">
+        <img src="/assets/logo.png" alt="" width="40" height="40" />
+        <div><b>menupickai</b><small>관리자</small></div>
+      </div>
+      <nav id="side-nav"></nav>
+      <div class="sb-foot">
+        <a href="/" target="_blank" rel="noopener">🌐 사이트 보기</a>
+        <a href="/?preview=1" target="_blank" rel="noopener">👀 미리보기(임시저장)</a>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="btn btn-ghost" id="side-toggle" type="button" aria-label="메뉴 열기">☰</button>
+        <h1 id="page-title">대시보드</h1>
+        <div class="user-box">
+          <span id="user-label"></span>
+          <button class="btn btn-ghost" type="button" data-act="logout">로그아웃</button>
+        </div>
+      </header>
+      <main id="main" class="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- 공용 모달 -->
+  <dialog id="dlg" class="dlg">
+    <form method="dialog" class="dlg-box" id="dlg-box"></form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/admin/js/admin.js"></script>
+</body>
+</html>

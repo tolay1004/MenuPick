@@ -1,0 +1,9 @@
+node_modules/
+data/
+*.log
+.env
+dist/
+data-test/
+.env.local
+
+tests/shots/
