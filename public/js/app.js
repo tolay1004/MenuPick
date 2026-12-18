@@ -204,6 +204,7 @@
           <div class="wrap">
             ${head(s)}
             <div class="toolbar">
+              <button class="btn btn-sm" type="button" data-suggest="menu">＋ 메뉴 제안하기</button>
               <input class="input search" id="food-q" type="search" placeholder="메뉴 이름 검색 (예: 김치, 파스타)" value="${esc(state.foodQuery)}" aria-label="메뉴 검색" />
             </div>
             <div class="chip-group" style="margin-bottom:20px">
@@ -223,6 +224,7 @@
             ${head(s)}
             <div class="toolbar">
               <label for="combo-sit"><b>상황별 보기</b></label>
+              <button class="btn btn-sm" type="button" data-suggest="combo">＋ 꿀조합 제안하기</button>
               <select class="select" id="combo-sit" style="max-width:240px">
                 ${opts.map((o) => `<option value="${esc(o)}" ${state.comboSituation === o ? 'selected' : ''}>${o === 'all' ? '전체' : esc(o)}</option>`).join('')}
               </select>
@@ -444,6 +446,19 @@
   const logoImg = new Image();
   logoImg.src = '/assets/logo.png';
 
+  /* 글자가 칸을 넘지 않도록: 폭에 맞춰 글꼴 크기를 줄이고, 그래도 넘치면 말줄임표 */
+  function fitText(ctx, text, maxW, startPx, minPx, family, weight = '700') {
+    let px = startPx;
+    for (;;) {
+      ctx.font = `${weight} ${px}px "${family}", sans-serif`;
+      if (ctx.measureText(text).width <= maxW || px <= minPx) break;
+      px -= 2;
+    }
+    let out = text;
+    while (ctx.measureText(out).width > maxW && out.length > 1) out = out.slice(0, -1);
+    return out === text ? text : out.slice(0, -1) + '…';
+  }
+
   async function drawCard(canvas, food) {
     const ctx = canvas.getContext('2d');
     const theme = state.site.theme;
@@ -451,78 +466,74 @@
     const fam = theme.font.family;
     try { await document.fonts.load(`40px "${fam}"`); } catch { /* 폰트 로딩 실패 시 기본 글꼴 사용 */ }
     const W = canvas.width; const H = canvas.height;
-    const pixel = '"Press Start 2P", monospace';
+    const pad = 64, inner = W - pad * 2;
     ctx.clearRect(0, 0, W, H);
-    // 배경: 파스텔 그라데이션 + 도트 격자 (Y2K 바탕화면 느낌)
+
+    // 바탕 + 카드 테두리 (상자 없는 깔끔한 레이아웃)
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#FFC2DB';
-    for (let gx = 16; gx < W; gx += 36) for (let gy = 16; gy < H; gy += 36) { ctx.beginPath(); ctx.arc(gx, gy, 2.2, 0, Math.PI * 2); ctx.fill(); }
-    // 윈도우 창 (하드 그림자 + 외곽선)
-    const x = 60, y = 60, w = W - 120, h = H - 120, r = 26;
-    ctx.beginPath(); ctx.roundRect(x + 14, y + 14, w, h, r); ctx.fillStyle = c.text; ctx.fill();
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = c.card; ctx.fill();
-    ctx.lineWidth = 8; ctx.strokeStyle = c.text; ctx.stroke();
-    // 타이틀바 (핑크 그라데이션, 픽셀 글꼴)
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, 110, [r, r, 0, 0]); ctx.clip();
-    // 체크무늬 타이틀바 (민트 / 흰색 체커)
-    const chk = document.createElement('canvas'); chk.width = 28; chk.height = 28;
-    const cc = chk.getContext('2d');
-    cc.fillStyle = c.pink; cc.fillRect(0, 0, 14, 14); cc.fillRect(14, 14, 14, 14);
-    cc.fillStyle = '#FFFFFF'; cc.fillRect(14, 0, 14, 14); cc.fillRect(0, 14, 14, 14);
-    ctx.fillStyle = ctx.createPattern(chk, 'repeat'); ctx.fillRect(x, y, w, 110); ctx.restore();
-    ctx.lineWidth = 8; ctx.strokeStyle = c.text; ctx.beginPath(); ctx.moveTo(x, y + 110); ctx.lineTo(x + w, y + 110); ctx.stroke();
-    // 타이틀바 우측 창 버튼
-    ['_', '□', '✕'].forEach((t, i) => {
-      const bx = x + w - 150 + i * 46;
-      ctx.fillStyle = c.secondary; ctx.fillRect(bx, y + 36, 34, 34);
-      ctx.lineWidth = 4; ctx.strokeRect(bx, y + 36, 34, 34);
-      ctx.fillStyle = c.text; ctx.font = `18px ${pixel}`; ctx.textAlign = 'center'; ctx.fillText(t, bx + 17, y + 60);
-    });
-    // 로고 (투명 누끼, 네모 배경 없음)
-    if (logoImg.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, x + 26, y + 18, 74, 74);
-    ctx.fillStyle = c.text; ctx.font = `34px "${fam}", sans-serif`; ctx.textAlign = 'left';
-    ctx.shadowColor = '#FFFFFF'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
-    ctx.fillText(state.site.site.name, x + 112, y + 66);
-    ctx.shadowColor = 'transparent'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-    ctx.textAlign = 'left'; ctx.font = `14px ${pixel}`; ctx.fillStyle = c.secondary;
-    ctx.fillText('MENU-CARD', x + 112, y + 96 - 0);
-    // 이모지 & 메뉴명
-    ctx.textAlign = 'center'; ctx.fillStyle = c.text;
-    ctx.font = '230px sans-serif'; ctx.fillText(food.emoji, W / 2, y + 400);
+    ctx.beginPath(); ctx.roundRect(pad / 2, pad / 2, W - pad, H - pad, 36);
+    ctx.fillStyle = c.card; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = c.accent; ctx.stroke();
+
+    // 상단: 로고 + 사이트 이름
+    if (logoImg.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, pad, pad, 60, 60);
+    ctx.textAlign = 'left'; ctx.fillStyle = c.text;
+    ctx.font = `700 30px "${fam}", sans-serif`;
+    ctx.fillText(state.site.site.name, pad + 76, pad + 40);
+    ctx.font = `400 20px "${fam}", sans-serif`; ctx.fillStyle = '#6B6B66';
+    ctx.fillText('오늘 뭐 먹지? 메뉴 카드', pad + 76, pad + 66);
+
+    // 이모지 (상자 없이)
+    ctx.textAlign = 'center'; ctx.font = '170px sans-serif'; ctx.fillStyle = c.text;
+    ctx.fillText(food.emoji, W / 2, 360);
+
+    // 메뉴 이름 (길면 글꼴을 줄여 한 줄에 맞춤)
     ctx.fillStyle = c.text;
-    ctx.font = `bold 84px "${fam}", sans-serif`; ctx.fillText(food.name, W / 2, y + 500);
-    ctx.font = `34px "${fam}", sans-serif`; ctx.fillStyle = c.pink;
-    ctx.fillText(`#${food.category}  #${food.tastes.join('  #')}`.slice(0, 40), W / 2, y + 560);
-    // 수치 4칸
+    const name = fitText(ctx, food.name, inner, 68, 40, fam, '800');
+    ctx.font = `800 ${parseInt(ctx.font.match(/(\d+)px/)[1], 10)}px "${fam}", sans-serif`;
+    ctx.fillText(name, W / 2, 470);
+
+    // 분류 · 맛 태그
+    const tags = [food.category, ...food.tastes].join(' · ');
+    ctx.fillStyle = '#6B6B66';
+    const tagLine = fitText(ctx, tags, inner, 26, 18, fam, '400');
+    ctx.font = `400 ${parseInt(ctx.font.match(/(\d+)px/)[1], 10)}px "${fam}", sans-serif`;
+    ctx.fillText(tagLine, W / 2, 514);
+
+    // 수치 4칸 (가격 · 열량 · 포만감 · 가성비)
     const v = valueScore(food);
     const cells = [['가격', won(food.price)], ['열량', `${food.kcal}kcal`], ['포만감', `${food.satiety}/5`], ['가성비', `${v}점`]];
-    const cw = (w - 80) / 4;
+    const gap = 14, cw = (inner - gap * 3) / 4, top = 560, ch = 124;
     cells.forEach(([label, val], i) => {
-      const cx = x + 40 + cw * i;
-      ctx.fillStyle = i === 3 ? c.secondary : '#F4E9FF';
-      ctx.beginPath(); ctx.roundRect(cx + 6, y + 610, cw - 12, 150, 20); ctx.fill();
-      ctx.lineWidth = 4; ctx.strokeStyle = c.text; ctx.stroke();
-      ctx.fillStyle = c.text; ctx.font = `26px "${fam}", sans-serif`; ctx.fillText(label, cx + cw / 2, y + 656);
-      ctx.font = `bold 34px "${fam}", sans-serif`; ctx.fillText(val, cx + cw / 2, y + 722);
+      const cx = pad + i * (cw + gap);
+      ctx.beginPath(); ctx.roundRect(cx, top, cw, ch, 16);
+      ctx.fillStyle = i === 3 ? c.secondary : c.pink; ctx.fill();
+      ctx.fillStyle = c.text; ctx.textAlign = 'center';
+      ctx.font = `400 22px "${fam}", sans-serif`; ctx.fillText(label, cx + cw / 2, top + 42);
+      const valFit = fitText(ctx, val, cw - 16, 30, 18, fam, '700');
+      ctx.font = `700 ${parseInt(ctx.font.match(/(\d+)px/)[1], 10)}px "${fam}", sans-serif`;
+      ctx.fillText(valFit, cx + cw / 2, top + 92);
     });
+
     // 가성비 막대
-    ctx.textAlign = 'left'; ctx.font = `28px "${fam}", sans-serif`; ctx.fillText('가성비 게이지', x + 40, y + 830);
-    ctx.lineWidth = 4; ctx.strokeStyle = c.text; ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.roundRect(x + 40, y + 848, w - 80, 36, 18); ctx.fill(); ctx.stroke();
-    // 게임 HP바처럼 블록 단위로 채우기 (10칸)
-    const blocks = 10, bw = (w - 80) / blocks;
-    for (let i = 0; i < blocks; i++) {
-      if (i < Math.round(v / 10)) {
-        ctx.fillStyle = i % 2 ? c.accent : c.primary;
-        ctx.fillRect(x + 40 + i * bw + 4, y + 852, bw - 8, 28);
-      }
-    }
+    ctx.textAlign = 'left'; ctx.fillStyle = c.text;
+    ctx.font = `400 24px "${fam}", sans-serif`; ctx.fillText('가성비', pad, 752);
+    ctx.textAlign = 'right'; ctx.font = `700 24px "${fam}", sans-serif`; ctx.fillText(`${v}점`, W - pad, 752);
+    ctx.beginPath(); ctx.roundRect(pad, 772, inner, 14, 7); ctx.fillStyle = c.pink; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(pad, 772, Math.max(14, inner * v / 100), 14, 7); ctx.fillStyle = c.primary; ctx.fill();
+
+    // 한 줄 설명 (두 줄까지 줄바꿈)
+    ctx.textAlign = 'center'; ctx.fillStyle = c.text;
+    if (food.desc) wrapText(ctx, food.desc, W / 2, 845, inner, 34);
+
     // 말투 한 줄
     const persona = state.site.personas.find((p) => p.id === state.persona) || state.site.personas[0];
-    ctx.textAlign = 'center'; ctx.fillStyle = c.text; ctx.font = `30px "${fam}", sans-serif`;
-    if (persona) wrapText(ctx, `${persona.emoji} ${persona.closer || ''}`, W / 2, y + 940, w - 120, 40);
-    ctx.font = '22px sans-serif'; ctx.fillStyle = '#8A6E5A';
-    ctx.fillText(`${new Date().toISOString().slice(0, 10)} · 참고용 예시값 · ${location.host}`, W / 2, y + h - 22);
+    ctx.fillStyle = '#6B6B66'; ctx.font = `400 24px "${fam}", sans-serif`;
+    if (persona) wrapText(ctx, `${persona.emoji} ${persona.closer || ''}`, W / 2, 920, inner, 32);
+
+    // 하단 안내
+    ctx.font = `400 18px "${fam}", sans-serif`; ctx.fillStyle = '#8A8A84';
+    ctx.fillText(`${new Date().toISOString().slice(0, 10)} · 참고용 예시값 · ${location.host}`, W / 2, H - 50);
   }
 
   function updateCardView() {
@@ -612,8 +623,69 @@
     } catch (e) { toast(e.message); }
   }
 
+  /* ---------- 이용자 제안 (메뉴 · 꿀조합) ---------- */
+  const chipInputs = (name, values) => values.map((v) => `<label class="chip"><input type="checkbox" name="${name}" value="${esc(v)}" hidden>${esc(v)}</label>`).join('');
+  const field = (label, input) => `<div class="field"><span class="legend">${label}</span>${input}</div>`;
+
+  function openSuggestModal(kind) {
+    const o = state.site.options;
+    const menuFields = [
+      field('메뉴 이름 *', `<input class="input" name="name" maxlength="40" required placeholder="예: 육회비빔밥">`),
+      field('카테고리', `<select class="select" name="category">${state.site.categories.map((c) => `<option>${esc(c)}</option>`).join('')}</select>`),
+      field('이모지 (선택)', `<input class="input" name="emoji" maxlength="8" placeholder="🍚">`),
+      field('가격 (원, 예시)', `<input class="input" name="price" type="number" min="0" max="200000" value="9000">`),
+      field('열량 kcal (예시)', `<input class="input" name="kcal" type="number" min="0" max="5000" value="500">`),
+      field('포만감 1~5', `<select class="select" name="satiety"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>`),
+      field('맛 (1개 이상)', `<div class="chip-group">${chipInputs('tastes', o.tastes)}</div>`),
+      field('식사 상황 (1개 이상)', `<div class="chip-group">${chipInputs('situations', o.situations)}</div>`),
+      field('기분 (1개 이상)', `<div class="chip-group">${chipInputs('moods', o.moods)}</div>`),
+      field('한 줄 설명', `<input class="input" name="desc" maxlength="200" placeholder="어떤 메뉴인지 짧게">`),
+    ].join('');
+    const comboFields = [
+      field('꿀조합 이름 *', `<input class="input" name="title" maxlength="40" required placeholder="예: 김밥 + 라면 세트">`),
+      field('메인 메뉴 *', `<input class="input" name="main" maxlength="40" required>`),
+      field('사이드 (선택)', `<input class="input" name="side" maxlength="40">`),
+      field('음료 (선택)', `<input class="input" name="drink" maxlength="40">`),
+      field('이모지 (선택)', `<input class="input" name="emoji" maxlength="8" placeholder="🍜">`),
+      field('식사 상황 (1개 이상)', `<div class="chip-group">${chipInputs('situations', o.situations)}</div>`),
+      field('추천 이유', `<input class="input" name="reason" maxlength="200">`),
+    ].join('');
+    const isMenu = kind === 'menu';
+    $('#modal-content').innerHTML = `
+      <h3 id="modal-title">${isMenu ? '메뉴 제안하기' : '꿀조합 제안하기'}</h3>
+      <p class="formula">제출한 내용은 관리자 승인 후 공개됩니다. 가격과 열량은 참고용 예시값이에요.</p>
+      <form id="sug-form" autocomplete="off">
+        ${isMenu ? menuFields : comboFields}
+        <div class="field"><span class="legend">닉네임 (선택)</span><input class="input" name="nickname" maxlength="20" placeholder="익명"></div>
+      </form>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close>취소</button>
+        <button class="btn btn-primary" type="button" data-submit-suggest="${isMenu ? 'menu' : 'combo'}">제출하기</button>
+      </div>`;
+    $('#modal').showModal();
+  }
+
+  async function submitSuggest(kind) {
+    const form = $('#sug-form');
+    if (!form.reportValidity()) return;
+    const fd = new FormData(form);
+    const listKeys = kind === 'menu' ? ['tastes', 'situations', 'moods'] : ['situations'];
+    const payload = {};
+    for (const [k] of fd) if (!listKeys.includes(k)) payload[k] = fd.get(k);
+    for (const k of listKeys) payload[k] = fd.getAll(k);
+    try {
+      const r = await api('/api/submissions', { method: 'POST', body: { kind, nickname: fd.get('nickname') || '', payload } });
+      $('#modal').close();
+      toast(r.message);
+    } catch (e) { toast(e.message); }
+  }
+
   /* ---------- 이벤트 위임 ---------- */
   document.addEventListener('click', async (e) => {
+    const suggestBtn = e.target.closest('[data-suggest]');
+    if (suggestBtn) return openSuggestModal(suggestBtn.dataset.suggest);
+    const submitBtn = e.target.closest('[data-submit-suggest]');
+    if (submitBtn) return submitSuggest(submitBtn.dataset.submitSuggest);
     const pageBtn = e.target.closest('[data-food-page]');
     if (pageBtn) {
       state.foodPage = Number(pageBtn.dataset.foodPage);

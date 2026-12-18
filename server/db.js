@@ -74,6 +74,19 @@ CREATE TABLE IF NOT EXISTS posts (
   approved_by  INTEGER
 );
 
+-- 이용자 제안 (메뉴·꿀조합). 관리자 승인 시 foods/combos 콘텐츠에 반영됩니다.
+CREATE TABLE IF NOT EXISTS submissions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind        TEXT NOT NULL CHECK (kind IN ('menu','combo')),
+  payload     TEXT NOT NULL,
+  nickname    TEXT NOT NULL DEFAULT '익명',
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  reason      TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL,
+  reviewed_at TEXT,
+  reviewed_by INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS uploads (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   original_name TEXT NOT NULL,

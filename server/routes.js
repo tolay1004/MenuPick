@@ -129,6 +129,16 @@ route('POST', '/api/suggestions', async ({ req, res }) => {
   auth.sendJson(res, 201, { ok: true, message: '제안이 접수되었습니다. 관리자 검수 후 공개됩니다.' });
 });
 
+route('POST', '/api/submissions', async ({ req, res }) => {
+  const bucket = `submit:${clientIp(req)}`;
+  const limit = auth.rateCheck(bucket, 10, 3600 * 1000);
+  if (!limit.ok) return auth.sendJson(res, 429, { error: '잠시 후 다시 제안해 주세요.' });
+  const b = await parseJson(req);
+  const id = cms.createSubmission(String(b.kind || ''), b.payload, b.nickname);
+  auth.rateHit(bucket, 3600 * 1000);
+  auth.sendJson(res, 201, { ok: true, id, message: '제안이 접수되었습니다. 관리자 승인 후 메뉴·꿀조합에 공개됩니다.' });
+});
+
 route('POST', '/api/recommend', async ({ req, res }) => {
   const b = await parseJson(req);
   const site = cms.buildSiteConfig(false);
@@ -246,6 +256,23 @@ route('POST', `${A}/versions/:id/restore`, async ({ req, res, params }) => {
 });
 
 /* ----- 게시판 ----- */
+route('GET', `${A}/submissions`, async ({ req, res, query }) => {
+  if (!auth.requirePerm(req, res, 'read')) return;
+  const status = ['pending', 'approved', 'rejected'].includes(query.get('status')) ? query.get('status') : 'pending';
+  auth.sendJson(res, 200, { items: cms.listSubmissions(status) });
+});
+
+route('POST', `${A}/submissions/:id/approve`, async ({ req, res, params }) => {
+  const s = auth.requirePerm(req, res, 'publish'); if (!s) return;
+  auth.sendJson(res, 200, cms.approveSubmission(Number(params.id), s.user));
+});
+
+route('POST', `${A}/submissions/:id/reject`, async ({ req, res, params }) => {
+  const s = auth.requirePerm(req, res, 'publish'); if (!s) return;
+  const b = await parseJson(req);
+  auth.sendJson(res, 200, cms.rejectSubmission(Number(params.id), s.user, b.reason));
+});
+
 route('GET', `${A}/posts`, async ({ req, res, query }) => {
   if (!auth.requirePerm(req, res, 'read')) return;
   const status = query.get('status');

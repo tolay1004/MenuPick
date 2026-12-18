@@ -1,89 +1,132 @@
 # MenuPick — 오늘 뭐 먹지? 메뉴 추천 사이트
 
-예산·맛·식사 상황·기분을 고르면 **TOP3 메뉴와 추천 이유**를 알려주는 메뉴 추천 사이트입니다.
-메뉴 카드(kcal·가성비)를 PNG로 저장하고, 꿀조합과 AI 말투(4종)를 고를 수 있습니다.
-레시피 페이지(cookingmama.com)의 파스텔 핑크 점선 디자인을 참고했습니다.
+예산·맛·식사 상황·기분을 고르면 **TOP3 메뉴와 추천 이유**를 알려주는 메뉴 추천 웹사이트입니다.
+이용자가 **메뉴와 꿀조합을 직접 제안**할 수 있고, 관리자가 승인하면 사이트에 공개됩니다.
 
-- 배포 주소: https://menupick-black.vercel.app
-- 외부 AI 모델은 사용하지 않습니다. 추천은 규칙 기반 점수 계산입니다.
-- 열량·가격·포만감은 **예시값**이며 실제 매장 정보가 아닙니다.
+- 추천 방식: 외부 AI 모델을 쓰지 않는 규칙 기반 점수 계산입니다.
+- 가격·열량·포만감은 **예시값**이며 실제 매장 정보가 아닙니다.
+- 외부 npm 패키지가 **없습니다**. Node.js 내장 모듈만 사용하므로 `npm install`이 필요 없습니다.
 
 ## 기능
 
 | 영역 | 내용 |
 |---|---|
-| 메뉴 고르기 | 예산 / 카테고리 / 맛(복수) / 식사 상황 / 기분 → TOP3 추천, 추천 이유, 가성비·열량 막대 |
-| 메뉴 DB | 이름·맛·설명 검색, 카테고리 필터, 9개씩 페이지 번호 버튼 |
-| 꿀조합 | 메인 + 사이드 + 음료 조합, 상황별 필터 |
-| kcal·가성비 카드 | 카드 미리보기, PNG 저장 |
-| AI 말투 | 친절한 요리사 / 츤데레 셰프 / 발랄 마스코트 / 담백한 분석가 |
-| 게시판 | 공지·안내 열람, 메뉴 제안 (로컬 서버에서만 접수) |
-| 관리자 | 로컬 서버에서 텍스트·메뉴·디자인·게시판을 편집하고 검수 → 승인 → 게시 |
+| 메뉴 고르기 | 예산 · 카테고리 · 맛(복수) · 식사 상황 · 기분 → TOP3 추천, 추천 이유, 가성비·열량 |
+| 메뉴 DB | 이름·맛·설명 검색, 카테고리 필터, 9개씩 페이지 나눔, 메뉴 카드 PNG 저장 |
+| 꿀조합 | 메인 + 사이드 + 음료 조합, 상황별 보기 |
+| **이용자 제안** | 메뉴 DB와 꿀조합에서 "제안하기"로 새 메뉴·조합 제안 → 관리자 승인 후 공개 |
+| AI 말투 | 친절한 요리사 · 츤데레 셰프 · 발랄 마스코트 · 담백한 분석가 |
+| 게시판 | 공지·안내 열람, 메뉴 제안 글 |
+| 관리자 | 텍스트·메뉴·꿀조합·디자인 편집, 검수 → 승인 → 게시, 이용자 제안 승인·반려, 백업·복구 |
 
-## 실행 방법
+## 실행 방법 (처음 받은 분)
 
-### 로컬 서버 (편집·저장 모두 가능)
+### 1. 준비물
+- **Node.js 22.13 이상** (https://nodejs.org 에서 LTS 설치)
+- 확인: 터미널에 `node -v` 입력 → `v22.13.0` 이상이면 됩니다.
 
-요구 사항: Node.js 22.13 이상. 외부 npm 패키지는 없습니다.
+### 2. 받기
+```bash
+git clone https://github.com/tolay1004/MenuPick.git
+cd MenuPick
+```
+또는 GitHub 페이지에서 **Code → Download ZIP** 으로 받아 압축을 풀어도 됩니다.
 
+### 3. 실행
+**Windows** (PowerShell 또는 명령 프롬프트)
 ```powershell
-cd C:\Antigravity\MenuPick
-$env:ADMIN_PASSWORD = "8자-이상-비밀번호"   # 최초 실행 시에만 사용
+npm start
+```
+또는 폴더의 `start.bat` 을 더블클릭해도 됩니다.
+
+**macOS / Linux**
+```bash
 npm start
 ```
 
+실행되면 다음 주소로 접속합니다.
 - 사용자 사이트: http://localhost:3000/
 - 관리자: http://localhost:3000/admin/ (아이디 `admin`)
-- 최초 실행 시 `data/menupickai.db` 가 생성됩니다. `ADMIN_PASSWORD` 를 지정하지 않으면 임시 비밀번호가 콘솔에 한 번 출력됩니다.
-- 설정은 `.env` 파일에 적습니다 (`.env.example` 참고). `.env` 와 `data/` 는 GitHub에 올리지 않습니다.
 
-### Vercel (정적 배포)
-
-Vercel에서는 `public/` 을 정적 사이트로 서빙하고, `api/` 의 서버리스 함수가 시드 데이터(`server/seed-data.js`)로 응답합니다.
-
-- 추천·메뉴 DB·꿀조합·게시글 조회는 동작합니다.
-- **관리자 편집과 메뉴 제안 저장은 동작하지 않습니다.** 저장소(SQLite)를 쓰는 기능이라 로컬 서버에서만 가능합니다.
-- 제안 API(`/api/suggestions`)는 503을 반환합니다.
-
-## 폴더 구조
-
-```
-MenuPick/
-├─ api/                      Vercel 서버리스 함수 (site, recommend, posts, suggestions)
-├─ public/                   사용자 사이트 (정적)
-│  ├─ index.html
-│  ├─ css/style.css          디자인 (CSS 변수 기반)
-│  └─ js/app.js              섹션 렌더링, 추천 요청, 카드 생성
-├─ admin/                    관리자 페이지 (로컬 서버 전용)
-├─ server/
-│  ├─ index.js               로컬 HTTP 서버 (정적 파일 + API)
-│  ├─ routes.js              REST API
-│  ├─ cms.js · auth.js · db.js · backup.js   콘텐츠 승인, 인증, DB, 백업
-│  ├─ recommend.js           추천 점수 엔진 (규칙 기반)
-│  ├─ options.js             카테고리·맛·상황·기분 상수 (서버·Vercel 공용)
-│  ├─ static-site.js         Vercel용 시드 데이터 응답 계층
-│  └─ seed-data.js           기본 콘텐츠 (메뉴 26개, 꿀조합, 말투, 테마)
-├─ docs/                     관리자 가이드, DB, 배포, 버전 문서
-├─ tests/                    API·브라우저 점검 스크립트
-└─ vercel.json               Vercel 설정 (outputDirectory: public)
-```
-
-## 추천 방식
-
-- 점수 = 맛 일치(+2/개) + 식사 상황 일치(+3) + 기분 일치(+2) + 가성비/20 + 다이어트 시 열량 보정(±2)
-- 예산·카테고리는 하드 필터입니다. 후보가 3개 미만이면 조건을 자동으로 완화하고 화면에 안내합니다.
-- 가성비 점수(0~100) = 포만감(1~5) × 12 + max(0, (20,000 − 가격) ÷ 1,000 × 2)
-
-## 테스트
-
-서버를 테스트 DB로 띄운 뒤 실행합니다 (테스트는 데이터를 변경합니다).
+### 4. 관리자 비밀번호 정하기 (선택, 권장)
+처음 실행할 때 **임시 비밀번호가 터미널에 한 번 출력**됩니다. 그 값으로 로그인한 뒤 **사용자·권한** 메뉴에서 바꾸세요.
+미리 정하고 싶다면 실행 전에 설정합니다.
 
 ```powershell
-$env:PORT=3100; $env:DATA_DIR=".\data-test"; $env:ADMIN_PASSWORD="TestPass1234"; npm start
-npm run test:api
-npm run test:e2e
+# Windows PowerShell
+$env:ADMIN_PASSWORD = "8자-이상-비밀번호"; npm start
+```
+```bash
+# macOS / Linux
+ADMIN_PASSWORD="8자-이상-비밀번호" npm start
 ```
 
-## 라이선스
+### 5. 설정 바꾸기 (선택)
+`.env.example` 을 복사해 `.env` 를 만들면 포트, 세션 시간 등을 바꿀 수 있습니다. `.env` 는 비밀 정보가 들어갈 수 있으니 GitHub에 올리지 마세요.
 
-내부 프로젝트용 (`UNLICENSED`). 로고 이미지와 음식 데이터의 사용 권한은 소유자에게 확인하세요.
+| 이름 | 기본값 | 설명 |
+|---|---|---|
+| `PORT` | `3000` | 서버 포트 |
+| `HOST` | `0.0.0.0` | 접속 허용 주소 (`127.0.0.1` 이면 이 PC에서만 접속) |
+| `ADMIN_PASSWORD` | 임시 생성 | 최초 관리자 비밀번호 (처음 한 번만 사용) |
+| `DATA_DIR` | `./data` | DB·업로드·백업 저장 위치 |
+| `SESSION_HOURS` | `8` | 관리자 로그인 유지 시간 |
+
+데이터는 `data/menupickai.db` (SQLite)에 저장됩니다. 이 폴더는 Git에 올라가지 않으며, 처음 실행하면 자동으로 만들어집니다.
+
+## 이용자 제안 흐름
+1. 사용자 사이트의 **메뉴 DB** 또는 **꿀조합**에서 "＋ 제안하기" 를 누르고 내용을 입력합니다.
+2. 제안은 **승인 대기** 상태로 저장되며, 아직 사이트에는 보이지 않습니다.
+3. 관리자가 **승인 관리 → 이용자 제안** 에서 승인하면 메뉴 DB 또는 꿀조합에 바로 공개됩니다. 반려하면 사유를 남길 수 있습니다.
+4. 같은 IP는 1시간에 10건까지 제안할 수 있습니다.
+
+## Vercel 정적 배포 (참고)
+`vercel.json` 과 `api/` 폴더가 있어서 Vercel에 올리면 사이트를 볼 수 있습니다.
+다만 Vercel에는 데이터 저장소가 없으므로 **관리자 편집과 이용자 제안 접수는 동작하지 않습니다.** 기능을 전부 쓰려면 위의 로컬 실행 방법을 사용하세요.
+
+## 폴더 구조
+```
+MenuPick/
+├─ server/                   백엔드 (Node.js, 외부 의존성 없음)
+│  ├─ index.js               HTTP 서버 (정적 파일 + API)
+│  ├─ routes.js              REST API (공개 / 인증 / 관리자)
+│  ├─ cms.js                 콘텐츠 검수·게시·버전, 이용자 제안 승인
+│  ├─ auth.js                로그인, 세션, 권한, CSRF, 로그인 잠금
+│  ├─ db.js                  SQLite 스키마
+│  ├─ recommend.js           추천 점수 엔진
+│  ├─ backup.js              백업·복구
+│  ├─ options.js             카테고리·맛·상황·기분 목록
+│  └─ seed-data.js           처음 실행 때 넣는 기본 메뉴(70개)·꿀조합·말투
+├─ public/                   사용자 사이트 (정적 파일)
+├─ admin/                    관리자 화면 (정적 파일)
+├─ api/ , vercel.json        Vercel 정적 배포용
+├─ tests/                    API·제안·브라우저 점검 스크립트
+└─ docs/                     관리자 가이드 등 (이전 버전 기준 문서)
+```
+
+## 테스트
+서버를 테스트용 데이터 폴더로 띄운 뒤 실행합니다. 테스트는 데이터를 바꾸므로 운영 데이터가 없는 곳에서 실행하세요.
+
+```powershell
+# Windows PowerShell — 터미널 1: 테스트용 서버 (기본 포트 3000)
+$env:DATA_DIR=".\data-test"; $env:ADMIN_PASSWORD="TestPass1234"; npm start
+# 터미널 2
+$env:ADMIN_PASSWORD="TestPass1234"; npm run test:submit
+$env:BASE_URL="http://localhost:3000"; $env:ADMIN_PASSWORD="TestPass1234"; npm run test:api
+```
+```bash
+# macOS / Linux — 터미널 1
+DATA_DIR=./data-test ADMIN_PASSWORD=TestPass1234 npm start
+# 터미널 2
+ADMIN_PASSWORD=TestPass1234 npm run test:submit
+BASE_URL=http://localhost:3000 ADMIN_PASSWORD=TestPass1234 npm run test:api
+```
+
+| 명령 | 점검 내용 |
+|---|---|
+| `npm run test:submit` | 이용자 제안 접수 → 관리자 승인 → 공개 반영, 반려 흐름 |
+| `npm run test:api` | 추천, 보안, 게시 흐름, 버전 복원, 백업·복구 |
+| `npm run test:e2e` | Edge 브라우저로 사용자·관리자 화면 점검 (Windows, Edge 설치 필요) |
+
+## 라이선스
+과제·내부 학습용입니다. 로고 이미지와 음식 데이터의 사용 권한은 소유자에게 확인하세요.

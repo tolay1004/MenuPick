@@ -35,7 +35,7 @@ const csrf = me.data.csrf;
 const rec = await call('POST', '/api/recommend', { body: { budget: 'mid', taste: ['매운맛'], situation: '혼밥', mood: '든든하게', persona: 'p1' } });
 ok('추천 TOP3 반환', rec.status === 200 && rec.data.top.length === 3);
 ok('추천 이유 포함', rec.data.top.every((t) => t.reasons.length > 0));
-const rec2 = await call('POST', '/api/recommend', { body: { budget: 'low', category: '양식' } });
+const rec2 = await call('POST', '/api/recommend', { body: { budget: 'low', category: '디저트' } }); // 목록에 없는 카테고리 → 후보 0개 → 조건 완화
 ok('후보 부족 시 조건 완화 안내', rec2.data.relaxed === true && rec2.data.top.length === 3);
 
 // 보안

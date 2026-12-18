@@ -8,7 +8,8 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "test:e2e": "node tests/e2e.mjs",
     "test:api": "node tests/api-smoke.mjs",
-    "check": "node --check server/index.js && node --check server/routes.js && node --check server/db.js"
+    "check": "node --check server/index.js && node --check server/routes.js && node --check server/db.js",
+    "test:submit": "node tests/submissions-smoke.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

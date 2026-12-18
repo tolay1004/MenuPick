@@ -575,9 +575,10 @@
   async function renderApprovals() {
     const docs = (await api('/api/admin/docs')).items;
     const posts = (await api('/api/admin/posts?status=pending')).items;
+    const subs = (await api('/api/admin/submissions?status=pending')).items;
     const pendingDocs = docs.filter((d) => d.status === 'pending');
     const draftDocs = docs.filter((d) => d.status === 'draft');
-    S.pending = pendingDocs.length + posts.length; buildSideNav();
+    S.pending = pendingDocs.length + posts.length + subs.length; buildSideNav();
     const docRow = (d, pend) => `<tr><td><b>${esc(d.label)}</b></td><td>${statusPill(d.status)}</td><td>${fmt(d.updatedAt)}</td><td class="row">
       <a class="btn btn-sm" href="/?preview=1" target="_blank" rel="noopener">미리보기</a>
       ${pend && can('publish') ? `<button class="btn btn-sm btn-ok" data-act="doc-publish" data-key="${d.key}">승인·게시</button><button class="btn btn-sm btn-danger" data-act="doc-reject" data-key="${d.key}">반려</button>` : ''}
@@ -591,6 +592,12 @@
       <div class="card"><h3>✏️ 임시저장 중인 콘텐츠 (${draftDocs.length})</h3><p class="muted small">아직 검수 요청 전인 변경 사항입니다.</p>
         <div class="table-wrap"><table><thead><tr><th>항목</th><th>상태</th><th>최종 수정</th><th>처리</th></tr></thead>
         <tbody>${draftDocs.map((d) => docRow(d, false)).join('') || '<tr><td colspan="4" class="empty">없어요.</td></tr>'}</tbody></table></div></div>
+      <div class="card"><h3>🙋 이용자 제안 (${subs.length})</h3><p class="muted small">메뉴·꿀조합 제안입니다. 승인하면 홈페이지에 바로 공개됩니다.</p>
+        <div class="table-wrap"><table><thead><tr><th>종류</th><th>내용</th><th>닉네임</th><th>제출 시각</th><th>처리</th></tr></thead>
+        <tbody>${subs.map((x) => { const p = x.payload; const isMenu = x.kind === 'menu';
+          const desc = isMenu ? `${esc(p.emoji)} <b>${esc(p.name)}</b> · ${esc(p.category)} · ${won(p.price)} · ${p.kcal}kcal · 맛 ${esc((p.tastes || []).join('/'))} · ${esc((p.situations || []).join('/'))}` : `${esc(p.emoji)} <b>${esc(p.title)}</b>: ${esc(p.main)} + ${esc(p.side || '-')} + ${esc(p.drink || '-')} · ${esc((p.situations || []).join('/'))}`;
+          return `<tr><td>${isMenu ? '메뉴' : '꿀조합'}</td><td>${desc}${isMenu && p.desc ? `<div class="muted small">${esc(p.desc)}</div>` : ''}</td><td>${esc(x.nickname)}</td><td>${fmt(x.createdAt)}</td>
+            <td class="row">${can('publish') ? `<button class="btn btn-sm btn-ok" data-act="sub-approve" data-id="${x.id}">승인·공개</button><button class="btn btn-sm btn-danger" data-act="sub-reject" data-id="${x.id}">반려</button>` : '<span class="muted">관리자 승인 대기</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">승인 대기 제안이 없어요.</td></tr>'}</tbody></table></div></div>
       <div class="card"><h3>📋 승인 대기 게시글·메뉴 제안 (${posts.length})</h3>
         <div class="table-wrap"><table><thead><tr><th>제목</th><th>분류</th><th>작성자</th><th>처리</th></tr></thead>
         <tbody>${posts.map((p) => `<tr><td><b>${esc(p.title)}</b><div class="muted small">${esc(p.body).slice(0, 80)}</div></td><td>${esc(p.category)}</td><td>${esc(p.author)}</td>
@@ -792,6 +799,15 @@
         }
         case 'post-request':
           await api(`/api/admin/posts/${el.dataset.id}/request`, { method: 'POST' }); toast('검수 요청했어요.'); return renderPosts();
+        case 'sub-approve':
+          if (!confirm('승인하면 홈페이지 메뉴·꿀조합에 바로 공개됩니다. 계속할까요?')) return;
+          await api(`/api/admin/submissions/${el.dataset.id}/approve`, { method: 'POST' }); toast('승인했어요. 홈페이지에 공개됐습니다.');
+          return renderApprovals();
+        case 'sub-reject': {
+          const reason = prompt('반려 사유를 입력하세요 (선택)') ?? '';
+          await api(`/api/admin/submissions/${el.dataset.id}/reject`, { method: 'POST', body: { reason } }); toast('반려했어요.');
+          return renderApprovals();
+        }
         case 'post-publish':
           if (!confirm('이 글을 게시할까요?')) return;
           await api(`/api/admin/posts/${el.dataset.id}/publish`, { method: 'POST' }); toast('게시했어요.');

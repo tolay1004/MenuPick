@@ -283,7 +283,101 @@ function buildSiteConfig(preview = false) {
   };
 }
 
+/* ---------- 이용자 제안 (메뉴 · 꿀조합) ---------- */
+const SUBMISSION_TARGET = { menu: 'foods', combo: 'combos' };
+
+function validateSubmission(kind, p) {
+  if (!SUBMISSION_TARGET[kind]) throw new ValidationError('제안 종류가 올바르지 않습니다.');
+  p = p && typeof p === 'object' ? p : {};
+  const pickList = (arr, allowed, label) => {
+    const list = Array.isArray(arr) ? [...new Set(arr.map(String).filter((v) => allowed.includes(v)))] : [];
+    if (!list.length) throw new ValidationError(`${label}을(를) 하나 이상 골라 주세요.`);
+    return list;
+  };
+  const num = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
+  if (kind === 'menu') {
+    const name = cleanString(p.name, 40);
+    if (!name) throw new ValidationError('메뉴 이름을 입력해 주세요.');
+    return {
+      name,
+      category: FOOD_CATEGORIES.includes(p.category) ? p.category : '기타',
+      emoji: cleanString(p.emoji, 8) || '🍽️',
+      price: num(p.price, 0, 200000),
+      kcal: num(p.kcal, 0, 5000),
+      satiety: num(p.satiety || 3, 1, 5),
+      tastes: pickList(p.tastes, TASTES, '맛'),
+      situations: pickList(p.situations, SITUATIONS, '식사 상황'),
+      moods: pickList(p.moods, MOODS, '기분'),
+      desc: cleanString(p.desc, 200),
+    };
+  }
+  const title = cleanString(p.title, 40);
+  const main = cleanString(p.main, 40);
+  if (!title) throw new ValidationError('꿀조합 이름을 입력해 주세요.');
+  if (!main) throw new ValidationError('메인 메뉴를 입력해 주세요.');
+  return {
+    title,
+    main,
+    side: cleanString(p.side, 40),
+    drink: cleanString(p.drink, 40),
+    emoji: cleanString(p.emoji, 8) || '🍽️',
+    situations: pickList(p.situations, SITUATIONS, '식사 상황'),
+    reason: cleanString(p.reason, 200),
+  };
+}
+
+/** 이용자 제안 접수 (관리자 승인 전까지 공개되지 않음) */
+function createSubmission(kind, payload, nickname) {
+  const clean = validateSubmission(kind, payload);
+  const nick = cleanString(nickname, 20) || '익명';
+  const info = db.prepare(`INSERT INTO submissions (kind, payload, nickname, status, created_at) VALUES (?, ?, ?, 'pending', ?)`)
+    .run(kind, JSON.stringify(clean), nick, now());
+  return Number(info.lastInsertRowid);
+}
+
+function listSubmissions(status = 'pending') {
+  return db.prepare('SELECT * FROM submissions WHERE status = ? ORDER BY id DESC LIMIT 200').all(status).map((r) => ({
+    id: r.id, kind: r.kind, nickname: r.nickname, status: r.status, reason: r.reason,
+    payload: JSON.parse(r.payload), createdAt: r.created_at, reviewedAt: r.reviewed_at,
+  }));
+}
+
+/**
+ * 제안 승인: 해당 콘텐츠(메뉴 DB 또는 꿀조합)의 게시본에 항목을 추가하고 바로 게시합니다.
+ * 같은 콘텐츠에 검수 대기 중인 임시저장 변경이 있으면 섞이지 않도록 먼저 처리하도록 막습니다.
+ */
+function approveSubmission(id, user) {
+  const row = db.prepare('SELECT * FROM submissions WHERE id = ?').get(id);
+  if (!row) throw new ValidationError('제안을 찾을 수 없습니다.');
+  if (row.status !== 'pending') throw new ValidationError('이미 처리된 제안입니다.');
+  const key = SUBMISSION_TARGET[row.kind];
+  const doc = getDoc(key);
+  if (doc.status !== 'published') {
+    throw new ValidationError(`${DOC_LABELS[key]}에 게시되지 않은 변경이 있어요. 먼저 승인·게시 또는 반려해 주세요.`);
+  }
+  const data = JSON.parse(row.payload);
+  const item = row.kind === 'menu'
+    ? { id: makeId('food'), ...data, image: '', visible: true }
+    : { id: makeId('combo'), ...data };
+  saveDraft(key, [...doc.published, item], user);
+  publish(key, user);
+  db.prepare("UPDATE submissions SET status = 'approved', reviewed_at = ?, reviewed_by = ? WHERE id = ?").run(now(), user.id, id);
+  audit(user, 'submission.approve', key, `제안 #${id}`);
+  return { ok: true };
+}
+
+function rejectSubmission(id, user, reason = '') {
+  const row = db.prepare('SELECT * FROM submissions WHERE id = ?').get(id);
+  if (!row) throw new ValidationError('제안을 찾을 수 없습니다.');
+  if (row.status !== 'pending') throw new ValidationError('이미 처리된 제안입니다.');
+  db.prepare("UPDATE submissions SET status = 'rejected', reason = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?")
+    .run(cleanString(reason, 200), now(), user.id, id);
+  audit(user, 'submission.reject', row.kind, `제안 #${id}`);
+  return { ok: true };
+}
+
 module.exports = {
   DOC_KEYS, DOC_LABELS, SECTION_TYPES, FOOD_CATEGORIES, TASTES, SITUATIONS, MOODS, ValidationError, ensureDefaults, getDoc, listDocs,
   saveDraft, requestReview, publish, reject, listVersions, restoreVersion, buildSiteConfig, audit, cleanString, cleanDeep,
+  createSubmission, listSubmissions, approveSubmission, rejectSubmission,
 };

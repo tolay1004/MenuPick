@@ -279,3 +279,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .4); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 제안 팝업: 선택된 칩 표시 */
+.chip:has(input:checked) { background: var(--c-secondary); border-color: var(--c-text); font-weight: 700; }
+.modal-box .field .input, .modal-box .field .select { background: #fff; }
