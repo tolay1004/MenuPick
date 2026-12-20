@@ -130,3 +130,5 @@ BASE_URL=http://localhost:3000 ADMIN_PASSWORD=TestPass1234 npm run test:api
 
 ## 라이선스
 과제·내부 학습용입니다. 로고 이미지와 음식 데이터의 사용 권한은 소유자에게 확인하세요.
+
+<img width="1516" height="655" alt="스크린샷 2026-12-20 122409" src="https://github.com/user-attachments/assets/1f8e17fd-f50c-4b88-9555-e26fcc89891f" />
